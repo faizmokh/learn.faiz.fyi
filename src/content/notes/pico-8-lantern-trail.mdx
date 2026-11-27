@@ -1,0 +1,321 @@
+---
+title: Build Lantern Trail in PICO-8
+description: Build a turn-based grid puzzle where you light every lamp and reach the exit without retracing your steps.
+tags: [Tutorial, Game development, PICO-8, Lua]
+---
+
+import Pico8Demo from '../../components/Pico8Demo.astro';
+
+You’ll build **Lantern Trail**, a grid puzzle where you light every lamp and reach the exit without stepping on the same tile twice. Each arrow tap attempts one move, so you can pause to plan your route.
+
+## Play Lantern Trail
+
+<Pico8Demo game="lantern-trail" />
+
+## Draw the board
+
+Open an empty cart in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). From the PICO-8 prompt, press <kbd>Esc</kbd> to open the code editor. Paste the first snippet, then press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run it. Press <kbd>Esc</kbd> to stop the cart and again to return to your code. Keep working in the same cart as you go. If you’re new to `_init()`, `_update()`, and `_draw()`, start with the [PICO-8 platformer tutorial](/notes/pico-8-platformer/).
+
+### 1. Draw one tile
+
+Paste this into the empty cart.
+
+```lua
+function _init()
+  cell=16
+  origin_x,origin_y=24,25
+end
+
+function _draw()
+  cls(1)
+  rectfill(origin_x,origin_y,
+    origin_x+cell-2,origin_y+cell-2,13) -- Leave a 1-pixel gap.
+end
+```
+
+Run it. You’ll see a lilac square in the upper-left part of the screen. PICO-8 calls `_init()` once to store the grid size and where it starts. Each time it draws a frame, `cls(1)` fills the screen with dark blue and `rectfill()` draws the tile on top in color 13.
+
+The tile’s top-left pixel is at `(24,25)`. The last pixel across is at `24+16-2=38`. Since `rectfill()` includes both ends, pixels 24 through 38 make a 15-pixel tile. Each grid cell is 16 pixels wide, so pixel 39 will be a gap before the next tile starts at 40.
+
+### 2. Draw the rest from a map
+
+Add the map at the top of `_init()`, before `cell=16`. Each string is one row. A `#` is a wall, a `.` is a lamp, `s` is the start, and `e` is the exit.
+
+```lua
+  board={
+    "s..##",
+    ".....",
+    ".....",
+    "####e"
+  }
+```
+
+Add `tile_at()` at the end of the cart. `board[y]` picks a row, and `sub(board[y],x,x)` takes one character. The two `x` arguments say to start and end the slice at the same column.
+
+```lua
+function tile_at(x,y)
+  return sub(board[y],x,x)
+end
+```
+
+In `_draw()`, replace the two lines that call `rectfill()` with these loops. Keep `cls(1)` above them.
+
+```lua
+  for y=1,#board do
+    for x=1,#board[y] do
+      local tile=tile_at(x,y)
+      -- Column 1 and row 1 sit at the origin.
+      local px=origin_x+(x-1)*cell
+      local py=origin_y+(y-1)*cell
+      if tile~="#" then
+        -- rectfill includes the last pixel. Leave a 1-pixel gap.
+        rectfill(px,py,px+cell-2,py+cell-2,13)
+      end
+    end
+  end
+```
+
+Run the cart. The outer loop picks a row. The inner loop starts at column 1 and works across that row. A cell with a `#` leaves the dark background showing, so there’s a notch at the upper right and a single tile at the bottom.
+
+Follow the loops to column 3, row 2. `tile_at(3,2)` finds the third character in `"....."`, which is a lamp. The tile starts at pixel `(56,41)`. That’s two cells across from `24` and one cell down from `25`. Grid coordinates count from 1, so subtract 1 before multiplying by the cell size.
+
+### 3. Show the lamps, exit, and player
+
+Inside the inner loop in `_draw()`, add this after the `end` of `if tile~="#" then`. Keep it before the `end` that closes the inner loop, where `tile`, `px`, and `py` are still available.
+
+```lua
+      if tile=="." then
+        circfill(px+7,py+7,3,5) -- Center a radius-3 dot in the tile.
+      elseif tile=="e" then
+        rect(px+4,py+4,px+10,py+10,11)
+      end
+```
+
+Set the player’s starting column and row. Add `col,row=1,1` to the end of `_init()`, just before its `end`. Then add this just before the final `end` of `_draw()`, after both loops.
+
+```lua
+  local px=origin_x+(col-1)*cell
+  local py=origin_y+(row-1)*cell
+  -- Draw the outline 2 pixels inside each edge of the tile.
+  rect(px+2,py+2,px+12,py+12,7)
+```
+
+Run the cart. Every lamp is a gray dot, and the exit is the small green outline at the bottom-right. Your white outline sits on the top-left tile. Its drawing code uses the same grid-to-pixel rule as the board, but it runs after the board so the outline appears on top. The arrows still have no effect.
+
+## Move one tile at a time
+
+### 4. Turn a tap into a step
+
+Add `arrow_held=false` at the end of `_init()`. Then add `_update()` at the end of the cart.
+
+```lua
+function _update()
+  local dx,dy=0,0
+  -- Buttons 0 to 3 are Left, Right, Up, and Down.
+  if btn(0) then
+    dx=-1
+  elseif btn(1) then
+    dx=1
+  elseif btn(2) then
+    dy=-1
+  elseif btn(3) then
+    dy=1
+  end
+end
+```
+
+Inside `_update()`, put this after the last `end` of the arrow checks and before the function’s own `end`.
+
+```lua
+  local arrow_down=dx~=0 or dy~=0
+  -- A tap starts when an arrow goes down after all arrows were up.
+  if arrow_down and not arrow_held then
+    col,row=col+dx,row+dy
+  end
+  arrow_held=arrow_down
+```
+
+Run the cart and hold <kbd>Right</kbd>. You go from column 1 to column 2 and stay there until you release the arrows and tap again. `dx,dy` are the change in column and row for this move. <kbd>Right</kbd> sets them to `(1,0)`. <kbd>Up</kbd> sets them to `(0,-1)`, since row numbers increase down the screen.
+
+| Update | `arrow_down` now | `arrow_held` from last update | Result |
+| --- | --- | --- | --- |
+| You first press Right | `true` | `false` | Move to column 2. |
+| You keep holding Right | `true` | `true` | Stay in column 2. |
+| You release Right | `false` | `true` | Stay put and store `false`. |
+| You tap Right again | `true` | `false` | Move to column 3. |
+
+`_update()` still runs many times a second. Only the change from no arrows to an arrow down attempts a move. Try <kbd>Up</kbd> from the start and the player can leave the board. You’ll give the next cell a safety check now.
+
+<aside class="note-callout" aria-label="PICO-8 button repeat">
+  <svg class="note-callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4m0-4h.01" />
+  </svg>
+  <div class="note-callout-content">
+    <p class="note-callout-label">Good to know</p>
+    <p>PICO-8’s <code>btnp()</code> can repeat when you hold a button. Tracking <code>arrow_held</code> lets the puzzle wait for you to release the arrows before it tries another move. <a href="https://www.lexaloffle.com/dl/docs/pico-8_manual.html">PICO-8 manual, input</a></p>
+  </div>
+</aside>
+
+### 5. Check the destination before moving
+
+In `_update()`, replace `col,row=col+dx,row+dy` with `try_step(col+dx,row+dy)`. Add this function at the end of the cart.
+
+```lua
+function try_step(x,y)
+  -- Check the row first so board[y] exists before reading its length.
+  if y<1 or y>#board then
+    return
+  end
+  if x<1 or x>#board[y] then
+    return
+  end
+  if tile_at(x,y)=="#" then
+    return
+  end
+  col,row=x,y
+end
+```
+
+Run the cart. <kbd>Up</kbd> from the start keeps you on the board. Tap <kbd>Right</kbd> three times. The first two taps work, but the third tries to enter the dark wall at column 4.
+
+`try_step()` receives a proposed destination. From `(1,1)`, pressing <kbd>Up</kbd> proposes `(1,0)`. The row check returns immediately because row 0 is outside the list. If the code asked for `#board[0]` first, it would try to measure a row that doesn’t exist. Once the row is valid, the column check can use that row’s length. Only then can `tile_at()` read its character. Each early `return` leaves `col,row` where they were.
+
+## Light a route and unlock the exit
+
+### 6. Give the lamps a memory
+
+Add this at the end of `_init()`. It makes a separate table for the lamps in each row and counts how many lamps the map contains.
+
+```lua
+  lit={}
+  lamps,lit_count=0,0
+  for y=1,#board do
+    -- Give each row its own table of lit lamps.
+    lit[y]={}
+    for x=1,#board[y] do
+      if tile_at(x,y)=="." then
+        lamps=lamps+1
+      end
+    end
+  end
+```
+
+The first time through the outer loop, `lit[1]={}` allocates an empty table for row 1. You can later write `lit[1][2]=true` for the lamp in its second column. That flag is separate from `lit[2][2]`, which belongs to the lamp right below it. An entry that hasn’t been set is `nil`, so it behaves like `false` in an `if`.
+
+In `_draw()`, replace `circfill(px+7,py+7,3,5)` with these lines.
+
+```lua
+        local color=5
+        if lit[y][x] then
+          color=10
+        end
+        circfill(px+7,py+7,3,color) -- Center a radius-3 dot in the tile.
+```
+
+Add this line after the player outline at the end of `_draw()`, just before the function’s final `end`.
+
+```lua
+  print("lamps "..lit_count.."/"..lamps,24,97,7)
+```
+
+Run the cart. The display reads `lamps 0/12`. Try moving onto a lamp. It stays gray and the number stays at zero because the only thing a legal move changes so far is the player’s position.
+
+### 7. Light a lamp when you enter its cell
+
+In `try_step()`, replace the three lines from `if tile_at(x,y)=="#" then` through that check’s `end` with this guard. Leave both bounds checks above it.
+
+```lua
+  local tile=tile_at(x,y)
+  -- Treat the start and every lit lamp as already visited.
+  if tile=="#" or tile=="s" or lit[y][x] then
+    return
+  end
+```
+
+Still inside `try_step()`, put this immediately after `col,row=x,y`.
+
+```lua
+  if tile=="." then
+    lit[y][x]=true
+    lit_count=lit_count+1
+  end
+```
+
+Run the cart and tap <kbd>Right</kbd> twice. Both lamps turn yellow and the display reads `lamps 2/12`. Try going left. The destination is the first lamp you lit, so you stay put and the count holds at 2.
+
+Trace the first tap from the start. The checks accept `(2,1)`, so the assignment updates the player’s position. The tile is a `.`, so the next two lines set `lit[1][2]` and raise the count from 0 to 1. The next draw sees that saved flag and picks yellow. A blocked tap returns before either action. The count tells you how many lamps you’ve lit even if you spend several taps trying blocked moves.
+
+### 8. Let the exit decide when the puzzle is won
+
+Add `won=false` at the end of `_init()`. In `try_step()`, add this just before `col,row=x,y`, after the other guards.
+
+```lua
+  if tile=="e" and lit_count<lamps then
+    return
+  end
+```
+
+At the bottom of `try_step()`, add these lines after `lit_count=lit_count+1`, inside the same `if` block and before its closing `end`.
+
+```lua
+  elseif tile=="e" then
+    won=true
+```
+
+At the top of `_update()`, before `local dx,dy=0,0`, add the first block below. Put the second block in `_draw()`, immediately after the lamp counter.
+
+```lua
+  if won then
+    return
+  end
+```
+
+```lua
+  if won then
+    print("trail lit!",70,97,11)
+  end
+```
+
+Run the cart and try a shortcut. From the start, go down, right four times, and down to sit above the exit. You’ve lit 6 of 12 lamps. Try to go down again. The target is `e`, but `6<12` is true, so the guard leaves you above the exit. Once all 12 lamps are lit, `12<12` is false and you can enter. Entering sets `won`, displays `trail lit!`, and stops the arrows from moving you again.
+
+### 9. Restart without rerunning the cartridge
+
+At the very top of `_update()`, before the `if won then` check, add this.
+
+```lua
+  -- Reset before checking whether the puzzle is won.
+  if btnp(5) then
+    _init()
+    return
+  end
+```
+
+In `_draw()`, put `print("lantern trail",38,9,7)` just after `cls(1)`. Put `print("arrows move  x resets",24,110,6)` immediately before the function’s final `end`.
+
+Run the cart, light a few lamps, and press <kbd>X</kbd>. PICO-8 numbers that button 5. `_init()` returns the player to the start, makes a fresh `lit` table, zeros the count of lit lamps, and sets `won=false`. Restart also runs before the win check, so <kbd>X</kbd> still works after the puzzle is solved. The `return` after `_init()` gives the fresh board its own update before the player can move.
+
+![Two yellow lamps mark the player's trail across the top row. Ten lamps are still dark, and the green exit sits at the lower right.](/images/pico-8-mini-games/lantern-trail.png)
+
+Try finding a route that leaves a way out of each corner. If you hit a dead end, press <kbd>X</kbd> to start another attempt.
+
+<details>
+<summary>One route through all twelve lamps</summary>
+
+Tap Right, Right, Down, Left, Left, Down, Right, Right, Right, Up, Right, Down, Down.
+
+</details>
+
+## Finished Lantern Trail code
+
+<a href="/play/pico-8/lantern-trail.p8" download>Download the finished Lantern Trail cartridge</a> and drag it into the desktop PICO-8 window to compare it with yours.
+
+Try building [Signal Catch](/notes/pico-8-signal-catch/) next. Its receiver, drops, and countdown update every tick, even when you leave the controls alone.
+
+## Try it yourself
+
+1. **Add two lamps to the top row**
+
+   In `_init()`, change the first row of `board` from `"s..##"` to `"s...."`. Before you run it, predict what the lamp counter will show. It should read `0/14`. The drawing loop sees two new dots, and the counting loop includes both in the target.
+
+   Try the original solution from above. You’ll reach the cell above the exit with `12/14` lamps lit, so the exit stays blocked. Look for a route that covers the full top row before going down. Restore `"s..##"` to get the original 12-lamp board back.

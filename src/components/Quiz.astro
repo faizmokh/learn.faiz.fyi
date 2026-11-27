@@ -1,0 +1,65 @@
+---
+interface Props {
+  id: string;
+  questions: {
+    prompt: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  }[];
+}
+
+const { id, questions } = Astro.props;
+---
+<learning-quiz>
+  <section class="activity-panel not-prose" id={id} aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`}>Self-check quiz</h2>
+    <noscript><p>Enable JavaScript to check your answers.</p></noscript>
+    <form class="js-only">
+      {questions.map(({ prompt, options, correctIndex, explanation }, index) => (
+        <fieldset data-answer={correctIndex} data-explanation={explanation}>
+          <legend>{prompt}</legend>
+          {options.map((option, optionIndex) => (
+            <label class="choice">
+              <input type="radio" name={`${id}-question-${index}`} value={optionIndex} required />
+              {option}
+            </label>
+          ))}
+          <p role="status" data-feedback></p>
+        </fieldset>
+      ))}
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn-outline theme-primary" type="submit">Check answers</button>
+        <button class="btn-outline theme-secondary" type="reset">Retry</button>
+      </div>
+    </form>
+  </section>
+</learning-quiz>
+
+<script>
+  class LearningQuiz extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector('form')!;
+      const questions = Array.from(form.querySelectorAll('fieldset'));
+      const clearFeedback = () => {
+        for (const question of questions) {
+          question.querySelector('[data-feedback]')!.textContent = '';
+        }
+      };
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        for (const question of questions) {
+          const choice = question.querySelector<HTMLInputElement>('input:checked');
+          const result = choice?.value === question.dataset.answer ? 'Correct.' : 'Incorrect.';
+          question.querySelector('[data-feedback]')!.textContent = `${result} ${question.dataset.explanation}`;
+        }
+      });
+      form.addEventListener('change', clearFeedback);
+      form.addEventListener('reset', clearFeedback);
+      this.setAttribute('data-enhanced', '');
+    }
+  }
+
+  customElements.define('learning-quiz', LearningQuiz);
+</script>

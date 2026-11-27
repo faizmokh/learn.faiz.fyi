@@ -1,0 +1,73 @@
+---
+interface Props {
+  id: string;
+  cards: { prompt: string; answer: string }[];
+}
+
+const { id, cards } = Astro.props;
+---
+{cards.length > 0 && (
+  <learning-flashcards>
+    <section class="activity-panel not-prose" id={id} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>Flashcards</h2>
+      <p>Think of an answer before you reveal the card.</p>
+      <div class="flashcard mb-2">
+        <div role="status" aria-atomic="true">
+          {cards.map(({ prompt, answer }, index) => (
+            <div data-card hidden={index !== 0}>
+              <p class="fg-secondary mb-1">Card {index + 1} of {cards.length}</p>
+              <p class="fw-semibold">{prompt}</p>
+              <p id={`${id}-answer-${index}`} data-answer hidden>{answer}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript to reveal answers and browse the deck.</p></noscript>
+      <div class="js-only">
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn-outline theme-primary" type="button" data-reveal aria-expanded="false" aria-controls={`${id}-answer-0`}>Reveal answer</button>
+          <button class="btn-outline theme-secondary" type="button" data-previous disabled>Previous</button>
+          <button class="btn-outline theme-secondary" type="button" data-next disabled={cards.length < 2}>Next</button>
+        </div>
+      </div>
+    </section>
+  </learning-flashcards>
+)}
+
+<script>
+  class LearningFlashcards extends HTMLElement {
+    connectedCallback() {
+      const cards = Array.from(this.querySelectorAll<HTMLElement>('[data-card]'));
+      const reveal = this.querySelector<HTMLButtonElement>('[data-reveal]')!;
+      const previous = this.querySelector<HTMLButtonElement>('[data-previous]')!;
+      const next = this.querySelector<HTMLButtonElement>('[data-next]')!;
+      let index = 0;
+
+      const setRevealed = (show: boolean) => {
+        const answer = cards[index].querySelector<HTMLElement>('[data-answer]')!;
+        answer.hidden = !show;
+        reveal.textContent = show ? 'Hide answer' : 'Reveal answer';
+        reveal.setAttribute('aria-expanded', String(show));
+        reveal.setAttribute('aria-controls', answer.id);
+      };
+
+      const move = (offset: number, control: HTMLButtonElement) => {
+        setRevealed(false);
+        cards[index].hidden = true;
+        index += offset;
+        cards[index].hidden = false;
+        setRevealed(false);
+        previous.disabled = index === 0;
+        next.disabled = index === cards.length - 1;
+        if (control.disabled) reveal.focus();
+      };
+
+      reveal.addEventListener('click', () => setRevealed(reveal.getAttribute('aria-expanded') === 'false'));
+      previous.addEventListener('click', () => move(-1, previous));
+      next.addEventListener('click', () => move(1, next));
+      this.setAttribute('data-enhanced', '');
+    }
+  }
+
+  customElements.define('learning-flashcards', LearningFlashcards);
+</script>

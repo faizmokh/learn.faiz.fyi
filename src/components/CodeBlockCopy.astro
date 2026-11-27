@@ -1,0 +1,33 @@
+<script>
+  for (const block of document.querySelectorAll('.code-sample-ruled')) {
+    const button = block.querySelector<HTMLButtonElement>('.code-copy');
+    const status = block.querySelector('.code-copy-status');
+    const code = block.querySelector('pre > code');
+    if (!button || !status || !code) continue;
+
+    let reset: number | undefined;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      window.clearTimeout(reset);
+      status.textContent = '';
+
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        button.textContent = 'Copied';
+        status.textContent = 'Code copied to clipboard.';
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = 'Selected';
+        status.textContent = 'Code selected. Use your device’s copy command.';
+      }
+
+      reset = window.setTimeout(() => {
+        button.textContent = 'Copy';
+      }, 2000);
+    });
+  }
+</script>

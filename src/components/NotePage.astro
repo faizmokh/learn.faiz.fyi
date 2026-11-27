@@ -1,0 +1,45 @@
+---
+import { render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NoteOutline from './NoteOutline.astro';
+import CodeBlockCopy from './CodeBlockCopy.astro';
+import '../styles/code-blocks.css';
+
+interface Props {
+  note: CollectionEntry<'notes'>;
+}
+
+const { note } = Astro.props;
+const { Content, headings } = await render(note);
+const { title, description, tags } = note.data;
+const sections = headings.filter(({ depth }) => depth === 2 || depth === 3);
+---
+<BaseLayout {title} {description} noteId={note.id}>
+  <article class:list={['note', { 'note-with-outline': sections.length > 0 }]}>
+    <div class="note-reading">
+      <header class="note-heading">
+        <h1 class="mb-1">{title}</h1>
+        <p class="fs-md lg:fs-lg mb-2">{description}</p>
+        {tags?.length && <p class="fg-secondary small mb-0">{tags.join(', ')}</p>}
+      </header>
+      {sections.length > 0 && (
+        <details class="note-outline-disclosure">
+          <summary>On this page</summary>
+          <nav class="note-outline-links mt-2" aria-label="On this page">
+            <NoteOutline {sections} />
+          </nav>
+        </details>
+      )}
+      <div class="note-content prose">
+        <Content />
+      </div>
+    </div>
+    {sections.length > 0 && (
+      <nav class="note-outline note-outline-links" aria-label="On this page">
+        <NoteOutline {sections} />
+      </nav>
+    )}
+  </article>
+  <CodeBlockCopy />
+</BaseLayout>

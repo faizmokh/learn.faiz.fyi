@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getNoteLibrary } from '../lib/note-library';
+
+interface Props {
+  section?: 'tutorials' | 'til';
+}
+
+const { section } = Astro.props;
+const { notes, tutorials, til } = await getNoteLibrary();
+const categories = {
+  tutorials: { title: 'Tutorials', description: 'Faiz’s step-by-step tutorials.', entries: tutorials },
+  til: { title: 'Today I Learned', description: 'Short notes on things Faiz learned.', entries: til },
+};
+const { title, description } = section ? categories[section] : { title: 'Notes', description: 'Faiz’s personal notes.' };
+const sections: { heading?: string; entries: typeof notes }[] = section
+  ? [{ entries: categories[section].entries }]
+  : [{ entries: notes }, ...Object.values(categories).map(({ title, entries }) => ({ heading: title, entries }))];
+const visibleSections = sections.filter(({ entries }) => entries.length > 0);
+---
+<BaseLayout {title} {description}>
+  <h1 class="h2 mb-3">{title}</h1>
+  {visibleSections.map(({ heading, entries }) => (
+    <section class="mb-4" aria-label={heading}>
+      {heading && <h2 class="h4 mb-2">{heading}</h2>}
+      <ul class="list-group list-group-flush">
+        {entries.map(({ id, data }) => (
+          <li class="list-group-item px-0">
+            <a class="fw-semibold" href={`/notes/${id}/`}>{data.title}</a>
+            <p class="mb-0">{data.description}</p>
+            {data.tags?.length && <p class="fg-secondary mb-0">{data.tags.join(', ')}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {visibleSections.length === 0 && <p>No entries yet.</p>}
+</BaseLayout>

@@ -1,0 +1,47 @@
+---
+interface Props {
+  game: 'lantern-trail' | 'signal-catch';
+}
+
+const { game } = Astro.props;
+const isPuzzle = game === 'lantern-trail';
+const title = isPuzzle ? 'Lantern Trail' : 'Signal Catch';
+const playerUrl = `/play/pico-8/${game}.html`;
+---
+
+<div class="pico8-demo">
+  <p>
+    Press the play button. {isPuzzle ? (
+      <>Tap the arrow keys to move one tile. Press <kbd>X</kbd> to reset.</>
+    ) : (
+      <>Hold <kbd>Left</kbd> or <kbd>Right</kbd> to steer. Press <kbd>X</kbd> after the round to play again.</>
+    )}{' '}
+    On a touchscreen, use the on-screen controls.
+  </p>
+  <iframe
+    src={playerUrl}
+    title={`${title} playable demo`}
+    loading="lazy"
+    allowfullscreen
+  ></iframe>
+  <p class="small"><a href={playerUrl}>Open {title} on its own page</a></p>
+</div>
+
+<style>
+  iframe {
+    display: block;
+    width: 100%;
+    max-width: 29rem;
+    aspect-ratio: 1;
+    margin-block: 0.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #222;
+  }
+
+  @media (pointer: coarse) {
+    iframe {
+      aspect-ratio: 2 / 3;
+    }
+  }
+</style>

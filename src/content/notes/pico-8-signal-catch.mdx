@@ -1,0 +1,321 @@
+---
+title: Build Signal Catch in PICO-8
+description: Build a timed arcade game and learn to spawn falling objects, detect catches, and keep score.
+tags: [Tutorial, Game development, PICO-8, Lua]
+---
+
+import Pico8Demo from '../../components/Pico8Demo.astro';
+
+You’ll build **Signal Catch**, an arcade game where you steer a receiver under falling signals. Catch the green signals, steer clear of red debris, and finish the 20-second round with at least eight points.
+
+## Play Signal Catch
+
+<Pico8Demo game="signal-catch" />
+
+## Move the receiver
+
+Open an empty cart in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). From the PICO-8 prompt, press <kbd>Esc</kbd> to open the code editor. Paste the first snippet, then press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run it. Press <kbd>Esc</kbd> to stop the cart and again to return to your code. Keep working in the same cart as you go. If you’re new to `_init()`, `_update()`, and `_draw()`, start with the [PICO-8 platformer tutorial](/notes/pico-8-platformer/).
+
+### 1. Draw the receiver
+
+Paste this into the empty cart.
+
+```lua
+function _init()
+  catcher={x=54,y=114,w=20,h=4} -- Center at x=(128-20)/2.
+end
+
+function _draw()
+  cls(1)
+  rectfill(catcher.x,catcher.y,
+    catcher.x+catcher.w-1,catcher.y+catcher.h-1,10)
+end
+```
+
+Run it. A yellow bar sits near the bottom of the screen. `_init()` stores the receiver’s top-left position, width, and height in a table. Each frame, `_draw()` clears the screen with `cls(1)`, then draws the bar from those four values. When the receiver moves later, the drawing code will use its new position.
+
+There are `128-20=108` pixels left over across the screen, so placing the bar at `x=54` leaves half on either side. Its rightmost pixel is 73. The `-1` gives `rectfill()` the last pixel of the bar, since it includes both endpoints.
+
+### 2. Steer left and right
+
+Add these two functions below `_draw()`.
+
+```lua
+function _update()
+  move_catcher()
+end
+```
+
+```lua
+function move_catcher()
+  local dx=0
+  -- Buttons 0 and 1 move 3 pixels left and right, respectively.
+  if btn(0) then
+    dx=dx-3
+  end
+  if btn(1) then
+    dx=dx+3
+  end
+  catcher.x=catcher.x+dx
+end
+```
+
+Run the cart and hold <kbd>Right</kbd>. The first update changes the receiver’s x from 54 to 57, then the next takes it to 60. Every update starts with `dx=0`. Let go and the stored x stays where it is. If you hold both arrows, the two changes to `dx` cancel. Keep holding either arrow and you can slide clear off the screen for now.
+
+### 3. Stop at the edges
+
+In `move_catcher()`, replace the last assignment, `catcher.x=catcher.x+dx`, with this line.
+
+```lua
+  -- Clamp the left edge so the whole receiver stays on screen.
+  catcher.x=mid(0,catcher.x+dx,128-catcher.w)
+```
+
+Run again and hold an arrow until the bar reaches the edge. It stays fully visible. When you hold <kbd>Right</kbd> at `x=108`, the next proposed x is 111. `mid(0,111,108)` picks the middle number, 108, so the last pixel remains at `108+20-1=127`. At the left edge, `mid(0,-3,108)` gives 0. This is **clamping** a value to a range.
+
+## Drop signals onto the screen
+
+### 4. Drop one signal
+
+In `_init()`, add these two lines above the receiver’s table.
+
+```lua
+  drop_size=4
+  drop={x=62,y=16,points=1,color=11}
+```
+
+Add `drop.y=drop.y+2` inside `_update()`, just after `move_catcher()`. In `_draw()`, add the following after `cls(1)` and before the call that draws the receiver.
+
+```lua
+  rectfill(drop.x,drop.y,
+    drop.x+drop_size-1,drop.y+drop_size-1,
+    drop.color)
+```
+
+Run the cart. A green square falls in a straight line. It starts at y=16, and the first update moves it to y=18. The second takes it to y=20. Its x stays at 62. The receiver has no effect on it yet, so the square falls past it and disappears below the screen.
+
+### 5. Keep several drops in a list
+
+In `_init()`, replace the single `drop={...}` assignment with a list of two drops. Leave `drop_size=4` in place.
+
+```lua
+  drops={
+    {x=62,y=16,points=1,color=11},
+    {x=80,y=38,points=1,color=11}
+  }
+```
+
+In `_update()`, replace `drop.y=drop.y+2` with `move_drops()`. Add this function at the end of the cart.
+
+```lua
+function move_drops()
+  for drop in all(drops) do
+    drop.y=drop.y+2 -- Fall 2 pixels per update.
+  end
+end
+```
+
+In `_draw()`, replace only the three lines that draw the drop with this loop. Keep the receiver’s drawing code right below it.
+
+```lua
+  for drop in all(drops) do
+    rectfill(drop.x,drop.y,
+      drop.x+drop_size-1,drop.y+drop_size-1,
+      drop.color)
+  end
+```
+
+Run it. Two squares fall, with the one on the right starting lower. `all(drops)` gives you a different table on each pass through the loop. Changing the first drop’s y from 16 to 18 leaves the second at 38 until the loop reaches it and changes its y to 40. The draw loop uses the same list to show both positions.
+
+### 6. Spawn a new drop every second
+
+In `_init()`, replace the `drops` list, from `drops={` to its closing brace, with three lines. Keep `drop_size=4` and the receiver table.
+
+```lua
+  spawn_in=1
+  spawn_count=0
+  drops={}
+```
+
+Inside `_update()`, insert this between `move_catcher()` and `move_drops()`.
+
+```lua
+  spawn_in=spawn_in-1
+  if spawn_in==0 then
+    spawn_drop()
+    -- At 30 updates per second, the next drop is one second away.
+    spawn_in=30
+  end
+```
+
+Add this function at the end of the cart.
+
+```lua
+function spawn_drop()
+  spawn_count=spawn_count+1
+  local points,color=1,11
+  add(drops,{
+    -- Pick a whole pixel between 0 and 128-drop_size, inclusive.
+    x=flr(rnd(129-drop_size)),
+    y=16,
+    points=points,
+    color=color
+  })
+end
+```
+
+Run the cart. One green square appears right away, then another appears about a second later at a random x. On update 1, the counter falls from 1 to 0. That adds a drop and puts 30 back in the counter. Update 2 takes it to 29, update 30 takes it to 1, and update 31 spawns the next drop.
+
+<aside class="note-callout" aria-label="Update timing">
+  <svg class="note-callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4m0-4h.01" />
+  </svg>
+  <div class="note-callout-content">
+    <p class="note-callout-label">Good to know</p>
+    <p>PICO-8 targets 30 updates per second when the cart uses <code>_update()</code>. That’s how the 30-update wait becomes about one second. <a href="https://www.lexaloffle.com/dl/docs/pico-8_manual.html">PICO-8 manual, program structure</a></p>
+  </div>
+</aside>
+
+The last place a four-pixel drop can start is `x=124`, because it then covers pixels 124 through 127. There are 125 possible starting values, including 0. `rnd(129-drop_size)` gives a number from 0 up to but excluding 125, and `flr()` rounds down to an integer. For example, 124.9 becomes 124.
+
+### 7. Remove drops that leave the screen
+
+Replace `move_drops()` with this version.
+
+```lua
+function move_drops()
+  -- Walk backward so removing a drop cannot skip an unchecked one.
+  for i=#drops,1,-1 do
+    local drop=drops[i]
+    drop.y=drop.y+2 -- Fall 2 pixels per update.
+    if drop.y>=128 then
+      deli(drops,i)
+    end
+  end
+end
+```
+
+Run the cart. On-screen drops should look the same. They now leave the list when they go off screen.
+
+<aside class="note-callout note-callout--tip" aria-label="Watch the drops list">
+  <svg class="note-callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18h6m-5 4h4m-5-7c0-1-.5-1.7-1.4-2.5a6 6 0 1 1 8.8 0c-.9.8-1.4 1.5-1.4 2.5" />
+  </svg>
+  <div class="note-callout-content">
+    <p class="note-callout-label">Tip</p>
+    <p>To verify cleanup, put <code>print(#drops,6,4,7)</code> just before the last <code>end</code> of <code>_draw()</code>. The count alternates between 1 and 2 as drops appear and leave. Remove the temporary <code>print()</code> before moving on.</p>
+  </div>
+</aside>
+
+`deli(drops,i)` removes the drop at index `i` and shifts later entries left. Imagine a list with A, B, and C. If you go forward and remove B at index 2, C shifts into index 2. The loop advances to index 3 and skips C. Starting at `#drops` and counting down checks C first. Then removing B can shift C without interfering with the next check, which is A at index 1.
+
+## Catch, score, and finish a round
+
+### 8. Catch a drop when the rectangles overlap
+
+Add this function at the end of the cart, then replace `if drop.y>=128 then` in `move_drops()` with `if hits_catcher(drop) or drop.y>=128 then`. Keep the deletion below the check.
+
+```lua
+function hits_catcher(drop)
+  -- The rectangles must share pixels both across and down.
+  return drop.x<catcher.x+catcher.w
+    and drop.x+drop_size>catcher.x
+    and drop.y<catcher.y+catcher.h
+    and drop.y+drop_size>catcher.y
+end
+```
+
+Run it. Steer under a drop and watch it vanish as soon as it overlaps the receiver. Move out of its way and it falls past the receiver as before.
+
+The first two checks look across the screen. Each rectangle has to start before the other one ends. The last two checks do the same down the screen. The comparisons are strict because each sum gives the first pixel past the rectangle. At the receiver’s starting position, it covers x=54 through 73 and y=114 through 117.
+
+| Drop position | What the overlap check sees |
+| --- | --- |
+| `(50,112)` | The drop covers x=50 through 53, so it misses to the left. `50+4>54` is false. |
+| `(51,110)` | The drop shares x=54 but ends just above the receiver. `110+4>114` is false. |
+| `(51,112)` | The drop shares x=54 and y=114 through 115. All four checks pass. |
+
+### 9. Give signals and debris different scores
+
+In `_init()`, put `score=0` and `goal=8` after the receiver’s table. In `spawn_drop()`, add this after `local points,color=1,11`, before `add(drops,{`.
+
+```lua
+  -- Every fourth drop has a remainder of 0 and becomes debris.
+  if spawn_count%4==0 then
+    points,color=-1,8
+  end
+```
+
+The `%` operator gives the remainder after division. Drop 3 leaves a remainder of 3 when divided by 4. Drop 4 leaves 0, so you give it a red color and a value of `-1`. The rule repeats on drops 8, 12, and so on.
+
+In `move_drops()`, replace the `if hits_catcher(drop) or drop.y>=128 then` block through its `end` with these lines. The loop and the function each still have an `end` below them.
+
+```lua
+    if hits_catcher(drop) then
+      -- Debris can lower the score as far as zero.
+      score=max(0,score+drop.points)
+      deli(drops,i)
+    elseif drop.y>=128 then
+      deli(drops,i)
+    end
+```
+
+Add these lines just before the final `end` of `_draw()`. The black strip goes behind the score.
+
+```lua
+  rectfill(0,0,127,13,0)
+  print("score "..score.."/"..goal,6,4,7)
+```
+
+Run it and catch a green drop. The score goes to `1/8`. Catch red debris and the score falls back to 0. Another red catch tries to add `-1` to 0, but `max(0,-1)` keeps it at 0. A missed signal leaves the screen without changing your score. A caught drop is removed on the very update that awards its points, so it can only score once.
+
+### 10. End the round when time runs out
+
+In `_init()`, add `ticks_left=20*30` as the first line. At the top of `_update()`, before `move_catcher()`, add this.
+
+```lua
+  if ticks_left==0 then
+    -- Button 5 is X. Allow a restart while the game is frozen.
+    if btnp(5) then
+      _init()
+    end
+    return
+  end
+```
+
+Add `ticks_left=ticks_left-1` after `move_drops()` in `_update()`. In `_draw()`, add this after the score display.
+
+```lua
+  -- Round up so the display reaches zero only when the round is over.
+  print(ceil(ticks_left/30).."s",108,4,7)
+  if ticks_left==0 then
+    rectfill(22,47,105,74,0)
+    if score>=goal then
+      print("signal found!",38,53,11)
+    else
+      print("signal lost",42,53,8)
+    end
+    print("x to play again",34,64,6)
+  end
+```
+
+Run the cart. The counter starts at 600 updates. `ceil()` rounds the seconds up, so with one update remaining the display still shows `1s`. On the last update the player can move and catch a drop before the counter falls to zero. The draw that follows shows `0s` and the result. From then on the early `return` freezes the receiver and drops. Press <kbd>X</kbd> to call `_init()` again and start with an empty list, zero points, and a fresh clock.
+
+![A green signal and a red piece of debris fall toward the yellow receiver. The score and remaining time are shown along the top.](/images/pico-8-mini-games/signal-catch.png)
+
+## Finished Signal Catch code
+
+<a href="/play/pico-8/signal-catch.p8" download>Download the finished Signal Catch cartridge</a> and drag it into the desktop PICO-8 window to compare it with yours.
+
+Build [Lantern Trail](/notes/pico-8-lantern-trail/) next to see how a turn-based puzzle waits for a player’s move.
+
+## Try it yourself
+
+1. **Drop signals twice as often**
+
+   In the finished cart’s `_update()`, change `spawn_in=30` inside the `if spawn_in==0 then` block to `spawn_in=15`. If it took about one second for the next drop to appear before, how long should it take now? Run a round and watch for new drops half a second apart. The round still lasts 20 seconds because its separate counter starts at `20*30`. Restore `spawn_in=30` to give yourself the original time between drops.
+
+2. **Reach the goal and lose it again**
+
+   In `_init()`, change `goal=8` to `goal=1`. Catch one green signal, then catch one piece of red debris to return to zero. What result do you expect if you avoid the rest of the drops? You’ll see `signal lost` because the game checks the score at the end of the round. Restore `goal=8` for the original challenge.

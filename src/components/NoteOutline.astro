@@ -1,0 +1,14 @@
+---
+interface Props {
+  sections: { depth: number; slug: string; text: string }[];
+}
+
+const { sections } = Astro.props;
+---
+<ul class="nav flex-column">
+  {sections.map(({ depth, slug, text }) => (
+    <li class:list={['nav-item', { 'ps-3': depth === 3 }]}>
+      <a class="nav-link justify-content-start text-wrap text-break w-100" href={`#${slug}`}>{text}</a>
+    </li>
+  ))}
+</ul>
