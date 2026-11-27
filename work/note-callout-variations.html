@@ -1,0 +1,200 @@
+<div id="note-callout-variations" class="viz-carousel viz-dotted-background" aria-label="Tip and Good to know callout designs">
+  <section data-variant="Notebook rule" aria-label="Notebook rule">
+    <article class="sample notebook-rule" aria-label="Notebook rule callouts">
+      <h3>Watch one update at a time</h3>
+      <aside class="callout information" aria-label="Game loop timing">
+        <p class="label">Good to know</p>
+        <p>On a slow frame, PICO-8 can call <code>_update()</code> twice before <code>_draw()</code>. Keeping movement in <code>_update()</code> lets the game keep moving even when fewer pictures are shown.</p>
+      </aside>
+      <p><strong>Check.</strong> The square slides to the right on its own and eventually leaves the screen.</p>
+      <aside class="callout tip" aria-label="Try drawing a trail">
+        <p class="label">Tip</p>
+        <p>Temporarily remove <code>cls(1)</code> and run again. Every draw leaves its square behind, creating a yellow trail. Put <code>cls(1)</code> back before moving on.</p>
+      </aside>
+    </article>
+  </section>
+  <section data-variant="Icon panels" aria-label="Icon panels" hidden>
+    <article class="sample icon-panels" aria-label="Icon panel callouts">
+      <h3>Watch one update at a time</h3>
+      <aside class="callout information" aria-label="Game loop timing">
+        <span class="symbol" aria-hidden="true"><i data-lucide="info"></i></span>
+        <div>
+          <p class="label">Good to know</p>
+          <p>On a slow frame, PICO-8 can call <code>_update()</code> twice before <code>_draw()</code>. Keeping movement in <code>_update()</code> lets the game keep moving even when fewer pictures are shown.</p>
+        </div>
+      </aside>
+      <p><strong>Check.</strong> The square slides to the right on its own and eventually leaves the screen.</p>
+      <aside class="callout tip" aria-label="Try drawing a trail">
+        <span class="symbol" aria-hidden="true"><i data-lucide="lightbulb"></i></span>
+        <div>
+          <p class="label">Tip</p>
+          <p>Temporarily remove <code>cls(1)</code> and run again. Every draw leaves its square behind, creating a yellow trail. Put <code>cls(1)</code> back before moving on.</p>
+        </div>
+      </aside>
+    </article>
+  </section>
+  <section data-variant="Margin labels" aria-label="Margin labels" hidden>
+    <article class="sample margin-labels" aria-label="Margin label callouts">
+      <h3>Watch one update at a time</h3>
+      <aside class="callout information" aria-label="Game loop timing">
+        <p class="label">Good to know</p>
+        <p>On a slow frame, PICO-8 can call <code>_update()</code> twice before <code>_draw()</code>. Keeping movement in <code>_update()</code> lets the game keep moving even when fewer pictures are shown.</p>
+      </aside>
+      <p><strong>Check.</strong> The square slides to the right on its own and eventually leaves the screen.</p>
+      <aside class="callout tip" aria-label="Try drawing a trail">
+        <p class="label">Tip</p>
+        <p>Temporarily remove <code>cls(1)</code> and run again. Every draw leaves its square behind, creating a yellow trail. Put <code>cls(1)</code> back before moving on.</p>
+      </aside>
+    </article>
+  </section>
+  <section data-variant="Inline labels" aria-label="Inline labels" hidden>
+    <article class="sample inline-labels" aria-label="Inline label callouts">
+      <h3>Watch one update at a time</h3>
+      <aside class="callout information" aria-label="Game loop timing">
+        <p><strong class="label">Good to know</strong> On a slow frame, PICO-8 can call <code>_update()</code> twice before <code>_draw()</code>. Keeping movement in <code>_update()</code> lets the game keep moving even when fewer pictures are shown.</p>
+      </aside>
+      <p><strong>Check.</strong> The square slides to the right on its own and eventually leaves the screen.</p>
+      <aside class="callout tip" aria-label="Try drawing a trail">
+        <p><strong class="label">Tip</strong> Temporarily remove <code>cls(1)</code> and run again. Every draw leaves its square behind, creating a yellow trail. Put <code>cls(1)</code> back before moving on.</p>
+      </aside>
+    </article>
+  </section>
+</div>
+<style>
+  #note-callout-variations [data-variant] {
+    box-sizing: border-box;
+    min-block-size: 414px;
+    padding: 3.25rem clamp(.5rem, 3vw, 1.5rem) 1rem;
+  }
+  #note-callout-variations .sample {
+    --page: light-dark(#fff, #202020);
+    --ink: light-dark(#242424, #ececec);
+    --edge: light-dark(#d8d5d0, #51504d);
+    --notebook-rule: light-dark(#a77742, #bd925e);
+    --inset: 12px;
+    box-sizing: border-box;
+    max-inline-size: 41rem;
+    margin-inline: auto;
+    padding: clamp(.75rem, 3vw, 1.5rem);
+    border: 1px solid var(--edge);
+    border-radius: .5rem;
+    background-color: var(--page);
+    color: var(--ink);
+    font: 400 1rem/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  #note-callout-variations h3 {
+    margin: 0;
+    color: inherit;
+    font: 650 1.125rem/1.3 system-ui, sans-serif;
+  }
+  #note-callout-variations p { margin: 0; }
+  #note-callout-variations code {
+    padding: .09em .25em;
+    border-radius: .22rem;
+    background-color: light-dark(#f5ebd8, #45382a);
+    color: light-dark(#64513a, #f6d7ac);
+    font: .875em ui-monospace, Menlo, monospace;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  #note-callout-variations .callout {
+    margin-block: 1rem;
+  }
+  #note-callout-variations .callout:last-child { margin-block-end: 0; }
+  #note-callout-variations .label { font-weight: 650; }
+  #note-callout-variations p.label { margin-block-end: .25rem; }
+
+  #note-callout-variations .notebook-rule .callout {
+    padding: var(--inset) 1rem;
+    border-inline-start: 3px solid var(--notebook-rule);
+    border-radius: .25rem;
+    background-color: light-dark(#f6f5f3, #2c2b29);
+  }
+
+  #note-callout-variations .icon-panels .callout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: .625rem;
+    padding: var(--inset);
+    border: 1px solid var(--panel-edge);
+    border-radius: .625rem;
+    background-color: var(--panel);
+  }
+  #note-callout-variations .icon-panels .information {
+    --panel: light-dark(#edf3f9, #263644);
+    --panel-edge: light-dark(#c9d9e9, #3f576b);
+    --label-ink: light-dark(#274e70, #bedcf6);
+  }
+  #note-callout-variations .icon-panels .tip {
+    --panel: light-dark(#edf4ed, #29392e);
+    --panel-edge: light-dark(#cbddcc, #415a48);
+    --label-ink: light-dark(#305439, #c0e0c5);
+  }
+  #note-callout-variations .icon-panels .label,
+  #note-callout-variations .icon-panels .symbol { color: var(--label-ink); }
+  #note-callout-variations .icon-panels .symbol {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  #note-callout-variations .margin-labels .callout {
+    display: grid;
+    grid-template-columns: minmax(0, 7.25rem) minmax(0, 1fr);
+    gap: .25rem 1rem;
+    padding-block: var(--inset);
+    border-block: 1px solid var(--edge);
+  }
+  #note-callout-variations .margin-labels .label {
+    margin: 0;
+    color: light-dark(#765124, #edc487);
+  }
+
+  #note-callout-variations .inline-labels .callout {
+    padding-block: var(--inset);
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--edge);
+  }
+  #note-callout-variations .inline-labels .label {
+    margin-inline-end: .35em;
+    padding: .15em .4em;
+    border-radius: .25rem;
+    background-color: light-dark(#eeeae2, #3b352d);
+    color: light-dark(#564026, #f0d5ae);
+    font-size: .875em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  @media (max-width: 560px) {
+    #note-callout-variations [data-variant] { min-block-size: 458px; }
+    #note-callout-variations .margin-labels .callout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 420px) {
+    #note-callout-variations [data-variant] { min-block-size: 515px; }
+  }
+</style>
+<script>
+  (() => {
+    const preview = document.getElementById("note-callout-variations");
+    if (!preview || !globalThis.Tweak) return;
+
+    for (const sample of preview.querySelectorAll(".sample")) {
+      const state = { inset: 12 };
+      const tweak = new globalThis.Tweak({
+        container: sample,
+        onChange() {
+          sample.style.setProperty("--inset", `${state.inset}px`);
+        },
+      });
+      tweak.addSlider(state, "inset", {
+        label: "Vertical padding",
+        min: 4,
+        max: 20,
+        unit: "px",
+      });
+    }
+  })();
+</script>

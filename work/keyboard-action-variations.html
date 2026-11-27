@@ -1,0 +1,143 @@
+<div id="keyboard-action-variations" class="viz-carousel viz-dotted-background" aria-label="Keyboard notation designs">
+  <section data-variant="Flat keycaps" aria-label="Flat keycaps">
+    <article class="keyboard-example flat" aria-label="Flat keycaps in tutorial text">
+      <h3>Run your cartridge</h3>
+      <p>Press <span class="chord"><kbd>Ctrl</kbd><span class="join">+</span><kbd>R</kbd></span> to run the cartridge.</p>
+      <p>Press <kbd data-escape>Esc</kbd> at the prompt to open the editor.</p>
+      <p>Hold <kbd>Right</kbd> and press <kbd>X</kbd> to jump forward.</p>
+    </article>
+  </section>
+  <section data-variant="Raised keycaps" aria-label="Raised keycaps" hidden>
+    <article class="keyboard-example raised" aria-label="Raised keycaps in tutorial text">
+      <h3>Run your cartridge</h3>
+      <p>Press <span class="chord"><kbd>Ctrl</kbd><span class="join">+</span><kbd>R</kbd></span> to run the cartridge.</p>
+      <p>Press <kbd data-escape>Esc</kbd> at the prompt to open the editor.</p>
+      <p>Hold <kbd>Right</kbd> and press <kbd>X</kbd> to jump forward.</p>
+    </article>
+  </section>
+  <section data-variant="Shortcut chip" aria-label="Shortcut chip" hidden>
+    <article class="keyboard-example chip" aria-label="Shortcut chips in tutorial text">
+      <h3>Run your cartridge</h3>
+      <p>Press <kbd>Ctrl<span class="join">+</span>R</kbd> to run the cartridge.</p>
+      <p>Press <kbd data-escape>Esc</kbd> at the prompt to open the editor.</p>
+      <p>Hold <kbd>Right</kbd> and press <kbd>X</kbd> to jump forward.</p>
+    </article>
+  </section>
+  <section data-variant="Bold inline" aria-label="Bold inline" hidden>
+    <article class="keyboard-example bold" aria-label="Bold keyboard notation in tutorial text">
+      <h3>Run your cartridge</h3>
+      <p>Press <kbd>Ctrl+R</kbd> to run the cartridge.</p>
+      <p>Press <kbd data-escape>Esc</kbd> at the prompt to open the editor.</p>
+      <p>Hold <kbd>Right</kbd> and press <kbd>X</kbd> to jump forward.</p>
+    </article>
+  </section>
+</div>
+<style>
+  #keyboard-action-variations [data-variant] {
+    box-sizing: border-box;
+    min-height: 246px;
+    padding: 3.25rem clamp(.625rem, 4vw, 2rem) 1.5rem;
+  }
+  #keyboard-action-variations .keyboard-example {
+    --paper: light-dark(#fff, #202020);
+    --ink: light-dark(#242424, #ececec);
+    --border: light-dark(#d2d2d2, #545454);
+    --key-fill: light-dark(#f6f6f6, #303030);
+    --key-edge: light-dark(#c5c5c5, #575757);
+    --separator: light-dark(#606060, #bcbcbc);
+    --key-radius: 5px;
+    box-sizing: border-box;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding: 1.125rem clamp(.75rem, 4vw, 1.75rem);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 1rem/1.65 system-ui, sans-serif;
+  }
+  #keyboard-action-variations h3 {
+    margin: 0 0 .625rem;
+    color: inherit;
+    font: 650 1.125rem/1.3 system-ui, sans-serif;
+  }
+  #keyboard-action-variations p {
+    margin: .375rem 0 0;
+    line-height: inherit;
+  }
+  #keyboard-action-variations .chord {
+    white-space: nowrap;
+  }
+  #keyboard-action-variations .join {
+    margin-inline: .25em;
+    color: var(--separator);
+  }
+  #keyboard-action-variations kbd {
+    box-sizing: border-box;
+    display: inline-block;
+    min-inline-size: 1.45em;
+    padding: .04em .35em;
+    border: 1px solid var(--key-edge);
+    border-radius: var(--key-radius);
+    background: var(--key-fill);
+    color: inherit;
+    font: 550 .875em/1.25 ui-monospace, Menlo, monospace;
+    text-align: center;
+    white-space: nowrap;
+  }
+  #keyboard-action-variations .raised kbd {
+    box-shadow: 0 2px 0 var(--key-edge);
+  }
+  #keyboard-action-variations .chip kbd {
+    --key-radius: 12px;
+    --key-fill: light-dark(#eaeaea, #3b3b3b);
+    border-color: transparent;
+    padding-inline: .5em;
+  }
+  #keyboard-action-variations .bold kbd {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 700;
+  }
+  @media (max-width: 360px) {
+    #keyboard-action-variations [data-variant] {
+      min-height: 288px;
+    }
+  }
+</style>
+<script>
+  (() => {
+    const preview = document.getElementById("keyboard-action-variations");
+    if (!preview || !globalThis.Tweak) return;
+
+    for (const example of preview.querySelectorAll(".keyboard-example")) {
+      const escapeKey = example.querySelector("[data-escape]");
+      const state = {
+        escapeLabel: escapeKey.textContent,
+        radius: example.classList.contains("chip") ? 12 : 5,
+      };
+      const tweak = new globalThis.Tweak({
+        container: example,
+        onChange() {
+          escapeKey.textContent = state.escapeLabel;
+          example.style.setProperty("--key-radius", `${state.radius}px`);
+        },
+      });
+      tweak.addSelect(state, "escapeLabel", {
+        label: "Escape key label",
+        options: ["Esc", "ESC", "Escape"],
+      });
+      if (!example.classList.contains("bold")) {
+        tweak.addSlider(state, "radius", {
+          label: "Key corner radius",
+          min: 0,
+          max: 16,
+          unit: "px",
+        });
+      }
+    }
+  })();
+</script>
