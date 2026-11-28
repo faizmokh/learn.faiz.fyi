@@ -19,16 +19,16 @@ const sections: { heading?: string; entries: typeof notes }[] = section
 const visibleSections = sections.filter(({ entries }) => entries.length > 0);
 ---
 <BaseLayout {title} {description}>
-  <h1 class="h2 mb-3">{title}</h1>
+  <h1 class="library-title">{title}</h1>
   {visibleSections.map(({ heading, entries }) => (
-    <section class="mb-4" aria-label={heading}>
-      {heading && <h2 class="h4 mb-2">{heading}</h2>}
+    <section class:list={['library-section', { 'library-section-grouped': heading }]} aria-label={heading}>
+      {heading && <h2 class="h5">{heading}</h2>}
       <ul class="list-group list-group-flush">
         {entries.map(({ id, data }) => (
-          <li class="list-group-item px-0">
-            <a class="fw-semibold" href={`/notes/${id}/`}>{data.title}</a>
-            <p class="mb-0">{data.description}</p>
-            {data.tags?.length && <p class="fg-secondary mb-0">{data.tags.join(', ')}</p>}
+          <li class="list-group-item px-0 py-3">
+            <a class="entry-link" href={`/notes/${id}/`}>{data.title}</a>
+            <p class="entry-summary mt-1 mb-0">{data.description}</p>
+            {data.tags?.length && <p class="small fg-secondary mt-1 mb-0">{data.tags.join(', ')}</p>}
           </li>
         ))}
       </ul>
@@ -36,3 +36,14 @@ const visibleSections = sections.filter(({ entries }) => entries.length > 0);
   ))}
   {visibleSections.length === 0 && <p>No entries yet.</p>}
 </BaseLayout>
+
+<style>
+  .library-section { padding-block: 1.25rem; border-top: 1px solid var(--bs-border-color); }
+  .library-section ul { width: 100%; max-width: 68ch; }
+  .library-section li:first-child { padding-top: 0 !important; }
+  .entry-link { font-size: 1.125rem; font-weight: 600; }
+  .entry-summary { line-height: 1.6; }
+  @media (min-width: 52rem) {
+    .library-section-grouped { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; }
+  }
+</style>

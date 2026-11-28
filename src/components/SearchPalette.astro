@@ -1,0 +1,106 @@
+---
+import { getNoteLibrary } from '../lib/note-library';
+
+const { notes, tutorials, til } = await getNoteLibrary();
+const entries = [...notes, ...tutorials, ...til].sort((a, b) => a.data.title.localeCompare(b.data.title, 'en'));
+---
+<dialog id="search-palette" aria-labelledby="palette-title">
+  <header>
+    <h2 id="palette-title">Search the library</h2>
+    <button class="btn btn-outline btn-sm" type="button" data-close>Close</button>
+  </header>
+  <label class="visually-hidden" for="palette-query">Search titles, topics, or summaries</label>
+  <input id="palette-query" type="search" placeholder="Search titles, topics, or summaries" autocomplete="off" autofocus />
+  <p role="status" class="small fg-secondary"></p>
+  <ul>
+    {entries.map(({ id, data }) => {
+      const format = data.tags?.includes('TIL') ? 'Today I Learned' : data.tags?.includes('Tutorial') ? 'Tutorial' : 'Note';
+      const text = [data.title, data.description, format, ...(data.tags ?? [])].join(' ').toLowerCase();
+      return <li data-text={text}><a href={`/notes/${id}/`}><span>{data.title}</span><small>{format}</small></a></li>;
+    })}
+  </ul>
+</dialog>
+
+<style>
+  dialog {
+    position: fixed; inset: 0; margin: min(12dvh, 6rem) auto auto;
+    width: min(38rem, calc(100% - 2rem)); max-height: 78dvh;
+    padding: 1.15rem; color: var(--bs-fg-body); background: var(--bs-bg-body);
+    border: 1px solid var(--bs-border-color); border-radius: .75rem;
+    box-shadow: 0 1rem 4rem #0004;
+  }
+  dialog[open] {display:flex; flex-direction:column}
+  dialog::backdrop {background:rgb(12 16 22 / .6)}
+  :global(html:has(#search-palette[open])) {overflow:hidden}
+  header {display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+  h2 {font:inherit;font-size:1.15rem;font-weight:650;margin:0}
+  input {width:100%;padding:.65rem .8rem;border:1px solid var(--bs-border-color);border-radius:.4rem;color:inherit;background:inherit;font:inherit}
+  p {margin:.75rem 0 .25rem}
+  ul {list-style:none;padding:0;margin:0;overflow-y:auto;overscroll-behavior:contain}
+  li a {display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.65rem .5rem;color:inherit;text-decoration:none;border-radius:.3rem}
+  li a:hover, li a:focus-visible {background:var(--bs-bg-2);outline-offset:-2px}
+  small {color:var(--bs-secondary-fg);flex:none}
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#search-palette')!;
+  const trigger = document.querySelector<HTMLButtonElement>('#open-search')!;
+  const input = dialog.querySelector('input')!;
+  const rows = Array.from(dialog.querySelectorAll<HTMLLIElement>('li'));
+  const status = dialog.querySelector('[role=status]')!;
+  trigger.hidden = false;
+  trigger.querySelector('kbd')!.textContent = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
+
+  function filter() {
+    const terms = input.value.trim().toLowerCase().split(/\s+/);
+    let count = 0;
+    for (const row of rows) {
+      row.hidden = !terms.every(term => row.dataset.text!.includes(term));
+      if (!row.hidden) count++;
+    }
+    status.textContent = count ? `${count} ${count === 1 ? 'result' : 'results'}` : 'No matches. Try another search.';
+  }
+  function openPalette() {
+    if (!dialog.open) {
+      input.value = '';
+      filter();
+      dialog.showModal();
+    }
+    input.focus();
+    input.select();
+  }
+  function shortcut(event: KeyboardEvent) {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      event.stopPropagation();
+      openPalette();
+    }
+  }
+  document.addEventListener('keydown', shortcut, true);
+  // Keyboard events in the embedded PICO-8 players stay inside their own document.
+  for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe[src^="/play/"]')) {
+    const bindShortcut = () => frame.contentDocument?.addEventListener('keydown', shortcut, true);
+    frame.addEventListener('load', bindShortcut);
+    bindShortcut();
+  }
+  trigger.addEventListener('click', openPalette);
+  input.addEventListener('input', filter);
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+  dialog.addEventListener('keydown', event => {
+    const links = rows.filter(row => !row.hidden).map(row => row.querySelector('a')!);
+    if (event.key === 'Enter' && event.target === input && !event.isComposing) {
+      event.preventDefault();
+      links[0]?.click();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const current = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const next = event.key === 'ArrowDown' ? Math.min(current + 1, links.length - 1) : current - 1;
+      (links[next] ?? input).focus();
+    }
+  });
+</script>

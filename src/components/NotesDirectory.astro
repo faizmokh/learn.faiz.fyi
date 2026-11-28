@@ -1,0 +1,130 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getNoteLibrary } from '../lib/note-library';
+
+const { notes, tutorials, til } = await getNoteLibrary();
+const entries = [
+  ...tutorials.map(note => ({ type: 'Tutorial', note })),
+  ...til.map(note => ({ type: 'TIL', note })),
+  ...notes.map(note => ({ type: 'Note', note })),
+].sort((a, b) => a.note.data.title.localeCompare(b.note.data.title, 'en'));
+const records = entries.map(({ note, type }) => {
+  const tags = note.data.tags ?? [];
+  const topic = tags.find(tag => tag !== 'Tutorial' && tag !== 'TIL') ?? 'General';
+  const format = type === 'TIL' ? 'Today I Learned' : type;
+  return {
+    ...note.data, href: `/notes/${note.id}/`, topic, type,
+    search: [note.data.title, note.data.description, format, ...tags].join(' ').toLowerCase(),
+  };
+});
+const shelves = [...new Set(records.map(record => record.topic))].map(topic => {
+  const items = records.filter(record => record.topic === topic);
+  const formats = new Set(items.map(item => item.type));
+  const format = formats.size === 1 ? items[0].type : undefined;
+  return { topic, items, format };
+}).sort((a, b) => b.items.length - a.items.length || a.topic.localeCompare(b.topic));
+---
+<BaseLayout title="Notes" description="Browse tutorials and learning notes by topic." section="notes">
+  <div class="study">
+    <header class="study-head">
+      <h1>Notes by topic</h1>
+    </header>
+    <div class="search-tools" hidden>
+      <label class="search-box">
+        <span class="visually-hidden">Search the directory</span>
+        <input id="directory-search" type="search" placeholder="Filter these shelves…" autocomplete="off" aria-controls="directory-results" />
+      </label>
+      <span id="result-count" role="status"></span>
+      <button id="clear-filter" class="btn btn-outline btn-sm" type="button" hidden>Clear filter</button>
+    </div>
+    <div id="directory-results" class="shelves">{shelves.map(({ topic, items, format }) =>
+        <section data-group>
+          <header class="shelf-heading">
+            <h2>{topic}</h2>
+            {format && <span class="shelf-meta">{format === 'TIL' ? 'Today I Learned' : format}</span>}
+          </header>
+          <ul>{items.map(record =>
+            <li data-search={record.search}>
+              <a href={record.href}>{record.title}</a>
+              {!format && <small>{record.type}</small>}
+              <p>{record.description}</p>
+            </li>)}</ul>
+        </section>)}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .study {max-width:54rem;margin-inline:auto;font-size:1rem}
+  .study-head {border-bottom:1px solid var(--bs-border-color);padding-bottom:1rem;margin-bottom:1rem}
+  h1 {line-height:1.25;font-family:inherit;font-size:1.5rem;font-weight:650;letter-spacing:-.025em;margin:0}
+  .search-tools {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;margin:1.25rem 0}
+  [hidden] {display:none!important}
+  .search-box {position:relative;width:min(100%,30rem)}
+  .search-box input {width:100%;padding:.6rem .75rem;background:var(--bs-bg-body);color:inherit;border:1px solid var(--bs-border-color);border-radius:.4rem;font:inherit}
+  #result-count,.shelves small {font-size:.875rem;color:var(--bs-secondary-fg)}
+  .shelves ul {list-style:none;padding:0;margin:0}
+  .shelves h2 {font-weight:650}
+  .shelves {display:grid;gap:1.5rem;align-items:start}
+  .shelf-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;border-top:2px solid var(--bs-fg-body);padding:.75rem 0 .6rem}
+  .shelf-heading h2 {font-size:1.0625rem;margin:0;letter-spacing:-.02em}
+  .shelf-meta {font-size:.875rem;color:var(--bs-secondary-fg);white-space:nowrap}
+  .shelves li {border-top:1px solid var(--bs-border-color);padding:.7rem 0}
+  .shelves li a {font-weight:600;text-underline-offset:.18em}
+  .shelves li p {margin:.25rem 0 0;max-width:52ch;line-height:1.45;color:var(--bs-secondary-fg)}
+  @media(min-width:46rem){
+    .shelves {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2.5rem}
+    .shelves:has(> section:nth-child(3):last-child):not(:has(> [hidden])) > section:first-child {grid-row:span 2}
+  }
+</style>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('#directory-search');
+  if (input) {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
+    const groups = document.querySelectorAll<HTMLElement>('[data-group]');
+    const count = document.querySelector<HTMLElement>('#result-count')!;
+    document.querySelector<HTMLElement>('.search-tools')!.hidden = false;
+    const clear = document.querySelector<HTMLButtonElement>('#clear-filter');
+    clear?.addEventListener('click', () => {
+      input.value = '';
+      filter('');
+      input.focus();
+    });
+    input.value = new URLSearchParams(location.search).get('q') ?? '';
+
+    function filter(value: string) {
+      const terms = value.toLowerCase().trim().split(/\s+/);
+      let matches = 0;
+      for (const row of rows) {
+        row.hidden = !terms.every(term => row.dataset.search!.includes(term));
+        if (!row.hidden) matches++;
+      }
+      if (clear) clear.hidden = !value;
+      for (const group of groups) {
+        group.hidden = !group.querySelector('[data-search]:not([hidden])');
+      }
+      count.textContent = matches ? '' : 'No matches. Try a different search.';
+    }
+    filter(input.value);
+    input.addEventListener('input', () => filter(input.value));
+    document.addEventListener('keydown', event => {
+      const links = rows.filter(row => !row.hidden).map(row => row.querySelector('a')!);
+      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (document.activeElement !== input && index < 0) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        input.value = '';
+        filter('');
+        input.focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const next = event.key === 'ArrowDown' ? Math.min(index + 1, links.length - 1) : index - 1;
+        (links[next] ?? input).focus();
+      } else if (event.key === 'Enter' && document.activeElement === input && links.length) {
+        event.preventDefault();
+        links[0].click();
+      }
+    });
+  }
+</script>

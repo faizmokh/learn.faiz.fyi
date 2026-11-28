@@ -1,27 +1,23 @@
 ---
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '../styles/site.css';
-import { getNoteLibrary } from '../lib/note-library';
+import SearchPalette from '../components/SearchPalette.astro';
 
 interface Props {
   title: string;
   description: string;
-  noteId?: string;
-  preview?: boolean;
+  section?: 'notes' | 'tutorials' | 'til';
 }
 
-const { title, description, noteId, preview = false } = Astro.props;
+const { title, description, section } = Astro.props;
 const pathname = Astro.url.pathname;
 const canonical = new URL(pathname, Astro.site);
-const { notes, tutorials, til } = preview ? { notes: [], tutorials: [], til: [] } : await getNoteLibrary();
-const sidebarSections = [
-  { title: 'Notes', href: '/notes/', entries: notes },
-  { title: 'Tutorials', href: '/tutorials/', entries: tutorials },
-  { title: 'Today I Learned', href: '/til/', entries: til },
+const collections = [
+  { title: 'Notes', href: '/' },
+  { title: 'Tutorials', href: '/tutorials/' },
+  { title: 'Today I Learned', href: '/til/' },
 ];
-const currentSection = sidebarSections.find(({ href, entries }) =>
-  pathname === href || entries.some(({ id }) => id === noteId)
-)?.href ?? (pathname.startsWith('/notes/') ? '/notes/' : undefined);
+const currentSection = section === 'notes' ? '/' : section ? `/${section}/` : pathname;
 ---
 <!doctype html>
 <html lang="en">
@@ -29,43 +25,28 @@ const currentSection = sidebarSections.find(({ href, entries }) =>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    {preview && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <title>{pathname === '/' ? 'learn.faiz.fyi' : `${title} | learn.faiz.fyi`}</title>
   </head>
   <body>
     <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
     <header class="border-bottom">
-      <nav class="navbar container-fluid notebook gap-3 justify-content-start" aria-label="Main navigation">
-        <a class="navbar-brand" href="/" aria-current={pathname === '/' ? 'page' : undefined}>learn.faiz.fyi</a>
+      <nav class="navbar container-fluid notebook" aria-label="Main navigation">
+        <a class="navbar-brand" href="/">learn.faiz.fyi</a>
         <div class="nav">
-          {sidebarSections.map(({ title, href }) => (
-            <a class:list={['nav-link px-2', { 'fw-semibold': currentSection === href }]} {href} aria-current={pathname === href ? 'page' : undefined}>{title}</a>
+          {collections.map(({ title, href }) => (
+            <a class:list={['nav-link px-2', { 'fw-semibold': currentSection === href }]} {href} aria-current={pathname === href ? 'page' : currentSection === href ? 'location' : undefined}>{title}</a>
           ))}
         </div>
+        <button id="open-search" type="button" class="btn btn-outline btn-sm" aria-haspopup="dialog" aria-controls="search-palette" aria-keyshortcuts="Meta+K Control+K" hidden>Search <kbd></kbd></button>
       </nav>
     </header>
-    <div class:list={['container-fluid notebook notebook-body', { 'notebook-with-sidebar': !preview }]}>
-      {!preview && (
-        <nav class="note-sidebar" aria-label="Library sidebar">
-          {sidebarSections.filter(({ entries }) => entries.length > 0).map(({ title, href, entries }) => (
-            <div class="mb-3">
-              <a class="note-sidebar-heading" {href} aria-current={pathname === href ? 'page' : undefined}>{title}</a>
-              <ul class="nav flex-column">
-                {entries.map(({ id, data }) => (
-                  <li class="nav-item">
-                    <a class:list={['nav-link justify-content-start text-wrap text-break w-100', { active: id === noteId }]} href={`/notes/${id}/`} aria-current={id === noteId ? 'page' : undefined}>{data.title}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-      )}
+    <div class="container-fluid notebook notebook-body">
       <main id="main" tabindex="-1">
         <slot />
       </main>
     </div>
+    <SearchPalette />
     <footer class="border-top">
       <p class="container-fluid notebook py-3 mb-0 small">
         AI wrote everything here, and I made a few touch-ups. This blog exists solely to help me learn.
