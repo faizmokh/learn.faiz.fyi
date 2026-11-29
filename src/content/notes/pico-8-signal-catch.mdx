@@ -14,7 +14,11 @@ You’ll build **Signal Catch**, an arcade game where you steer a receiver under
 
 ## Move the receiver
 
-Open an empty cart in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). From the PICO-8 prompt, press <kbd>Esc</kbd> to open the code editor. Paste the first snippet, then press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run it. Press <kbd>Esc</kbd> to stop the cart and again to return to your code. Keep working in the same cart as you go. If you’re new to `_init()`, `_update()`, and `_draw()`, start with the [PICO-8 platformer tutorial](/notes/pico-8-platformer/).
+Start with an empty cart in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). If you have another cart open, save your work first. On the desktop, type `reboot` at the command prompt and press <kbd>Enter</kbd>. In Education Edition, open a fresh session at the link above.
+
+From the prompt, press <kbd>Esc</kbd> to open the code editor. Paste the first snippet, then press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run it. Press <kbd>Esc</kbd> to stop the cart and again to return to your code. If your browser takes over the run shortcut, press <kbd>Esc</kbd> from the editor to return to the prompt, type `run`, and press <kbd>Enter</kbd>.
+
+Keep working in the same cart as you go. To save it, type `save signal-catch.p8` at the prompt and press <kbd>Enter</kbd>. If you’re new to `_init()`, `_update()`, and `_draw()`, start with the [PICO-8 platformer tutorial](/notes/pico-8-platformer/).
 
 ### 1. Draw the receiver
 
@@ -196,7 +200,7 @@ function move_drops()
 end
 ```
 
-Run the cart. On-screen drops should look the same. They now leave the list when they go off screen.
+Run the cart. On-screen drops should look the same. They now leave the list when they go off screen. `#drops` gives the number of drops currently in the list. If two drops are in it, `#drops` is 2.
 
 <aside class="note-callout note-callout--tip" aria-label="Watch the drops list">
   <svg class="note-callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -268,7 +272,9 @@ Add these lines just before the final `end` of `_draw()`. The black strip goes b
   print("score "..score.."/"..goal,6,4,7)
 ```
 
-Run it and catch a green drop. The score goes to `1/8`. Catch red debris and the score falls back to 0. Another red catch tries to add `-1` to 0, but `max(0,-1)` keeps it at 0. A missed signal leaves the screen without changing your score. A caught drop is removed on the very update that awards its points, so it can only score once.
+The two dots `..` join the pieces into one line of text. With a score of 1 and a goal of 8, `print()` shows `score 1/8`.
+
+Run it and catch one green drop. The score goes to `1/8`. Avoid the other green drops until the first red one appears, then catch it. The score falls back to `0/8`. Another red catch tries to add `-1` to 0, but `max(0,-1)` keeps it at 0. A missed signal leaves the screen without changing your score. A caught drop is removed on the very update that awards its points, so it can only score once.
 
 ### 10. End the round when time runs out
 
@@ -283,6 +289,8 @@ In `_init()`, add `ticks_left=20*30` as the first line. At the top of `_update()
     return
   end
 ```
+
+`btnp(5)` responds when you first press <kbd>X</kbd> and can repeat after a short delay if you hold it. The restart check runs only when the clock is at zero. The movement code uses `btn()` to read the arrow keys on every update while you hold them.
 
 Add `ticks_left=ticks_left-1` after `move_drops()` in `_update()`. In `_draw()`, add this after the score display.
 
@@ -318,4 +326,4 @@ Build [Lantern Trail](/notes/pico-8-lantern-trail/) next to see how a turn-based
 
 2. **Reach the goal and lose it again**
 
-   In `_init()`, change `goal=8` to `goal=1`. Catch one green signal, then catch one piece of red debris to return to zero. What result do you expect if you avoid the rest of the drops? You’ll see `signal lost` because the game checks the score at the end of the round. Restore `goal=8` for the original challenge.
+   In `_init()`, change `goal=8` to `goal=1`. Catch one green signal, avoid the others, then catch one piece of red debris to return to zero. What result do you expect if you avoid the rest of the drops? You’ll see `signal lost` because the game checks the score at the end of the round. Restore `goal=8` for the original challenge.

@@ -1,18 +1,24 @@
 ---
 interface Props {
-  game: 'lantern-trail' | 'signal-catch';
+  game: 'lantern-trail' | 'signal-catch' | 'orbit-patrol';
 }
 
 const { game } = Astro.props;
-const isPuzzle = game === 'lantern-trail';
-const title = isPuzzle ? 'Lantern Trail' : 'Signal Catch';
+const titles = {
+  'lantern-trail': 'Lantern Trail',
+  'signal-catch': 'Signal Catch',
+  'orbit-patrol': 'Orbit Patrol',
+};
+const title = titles[game];
 const playerUrl = `/play/pico-8/${game}.html`;
 ---
 
 <div class="pico8-demo">
   <p>
-    Press the play button. {isPuzzle ? (
+    Press the play button. {game === 'lantern-trail' ? (
       <>Tap the arrow keys to move one tile. Press <kbd>X</kbd> to reset.</>
+    ) : game === 'orbit-patrol' ? (
+      <>Hold <kbd>Left</kbd> or <kbd>Right</kbd> to steer. Press <kbd>X</kbd> to switch orbits and reach the glowing beacon.</>
     ) : (
       <>Hold <kbd>Left</kbd> or <kbd>Right</kbd> to steer. Press <kbd>X</kbd> after the round to play again.</>
     )}{' '}

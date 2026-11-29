@@ -1,0 +1,256 @@
+---
+title: Build Orbit Patrol in PICO-8
+description: Draw a ship sprite, steer it with sine and cosine, and make a chime for collecting beacons.
+tags: [Tutorial, Game development, PICO-8, Lua]
+---
+
+import Pico8Demo from '../../components/Pico8Demo.astro';
+
+You’ll build **Orbit Patrol**, a game where you pilot a ship along two circular lanes and collect the active beacon. You’ll draw the ship in PICO-8’s sprite editor, use sine and cosine to move it, and make a three-note chime that plays when you score.
+
+## Play Orbit Patrol
+
+<Pico8Demo game="orbit-patrol" />
+
+## Draw the ship
+
+A **cart** is a PICO-8 project. Start with an empty one in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). If you already have a cart open, save your work first. In desktop PICO-8, type `reboot` at the prompt and press <kbd>Enter</kbd> to start fresh. In Education Edition, open the link in a new browser tab.
+
+Press <kbd>Esc</kbd> from the prompt to open the code editor. Use <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run the cart. Press <kbd>Esc</kbd> to stop it and again to return to the editor. Keep working in the same cart so your code, sprite, and sound stay together. To save the project, type `save orbit-patrol.p8` at the prompt and press <kbd>Enter</kbd>.
+
+If your browser uses the run shortcut to reload the page, press <kbd>Esc</kbd> from the editor to return to the prompt, then type `run` and press <kbd>Enter</kbd>.
+
+If this is your first cart, the [PICO-8 platformer tutorial](/notes/pico-8-platformer/) walks through how `_init()`, `_update()`, and `_draw()` work together.
+
+### 1. Put a dot on a ring
+
+Paste this into the empty cart.
+
+```lua
+function _init()
+  ship_x,ship_y=88,64
+end
+
+function _draw()
+  cls(1)
+  circ(64,64,24,5)
+  circfill(ship_x,ship_y,3,12)
+end
+```
+
+Run it. A blue dot sits on the right edge of a gray circle. The circle’s center is at `(64,64)`, and its radius is 24 pixels. The dot is at `(88,64)`, exactly 24 pixels to the right of the center. You’ll keep that position when you swap in a sprite.
+
+### 2. Paint an 8×8 sprite
+
+Press <kbd>Esc</kbd> to stop the cart and return to the prompt, then press <kbd>Esc</kbd> again to open the editor. Click the sprite editor tab. In the sprite sheet at the bottom, select the second tile from the left on the first row. The first tile is sprite 0, so the one you want is sprite 1. Use the pencil tool on the enlarged 8×8 grid.
+
+Copy the ship one row at a time. Leave each `0` blank, use light blue for `c` (color 12), white for `7`, and orange for `9`. The letters and numbers are a guide for which pixels to paint.
+
+```text
+000c0000
+00ccc000
+00c7c000
+0cc7cc00
+0c7c7c00
+ccccccc0
+00c9c000
+00090000
+```
+
+Go back to the code tab. In `_draw()`, replace `circfill(ship_x,ship_y,3,12)` with the snippet below.
+
+```lua
+  -- Offset by half a tile to center the 8x8 sprite.
+  spr(1,ship_x-4,ship_y-4)
+```
+
+Run it. You’ll see a tiny blue ship where the dot was. The `1` tells `spr()` which tile to draw. The coordinates tell it where to put the sprite’s top-left corner, so subtract four pixels on each axis to keep the 8×8 tile centered around `ship_x,ship_y`. Color 0 is transparent by default when you draw a sprite. The rail can show through the blank pixels.
+
+<aside class="note-callout note-callout--tip" aria-label="Find a missing sprite">
+  <svg class="note-callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18h6m-5 4h4m-5-7c0-1-.5-1.7-1.4-2.5a6 6 0 1 1 8.8 0c-.9.8-1.4 1.5-1.4 2.5" />
+  </svg>
+  <div class="note-callout-content">
+    <p class="note-callout-label">Tip</p>
+    <p>If the dot disappears and you still see the ring, go back to the sprite editor and check the index of the tile you painted. It should be 1 to match the first argument to <code>spr()</code>.</p>
+  </div>
+</aside>
+
+## Steer around the ring
+
+### 3. Turn an angle into a position
+
+In `_init()`, replace `ship_x,ship_y=88,64` with the lines below. In `_draw()`, change the circle’s fixed radius from `24` to `radius`.
+
+```lua
+  angle=0
+  radius=24
+  -- Turn one hundredth of a revolution per update.
+  turn_speed=1/100
+  place_ship()
+```
+
+Add these two functions between `_init()` and `_draw()`.
+
+```lua
+function place_ship()
+  -- Scale the offsets by the radius, then add the center.
+  ship_x=64+cos(angle)*radius
+  ship_y=64+sin(angle)*radius
+end
+
+function _update()
+  if btn(0) then
+    angle=angle+turn_speed
+  end
+  if btn(1) then
+    angle=angle-turn_speed
+  end
+  -- After a full turn, the angle wraps back around.
+  angle=angle%1
+  place_ship()
+end
+```
+
+Run it and hold <kbd>Left</kbd>. The ship travels counterclockwise from the right side, up toward the top of the ring. Let go and it stays where it is. Hold <kbd>Right</kbd> to travel clockwise.
+
+PICO-8 measures angles in **turns**. One whole turn is `1`, and a quarter turn is `0.25`. Imagine a circle with a radius of one pixel. `cos(angle)` gives the horizontal offset on that circle, and `sin(angle)` gives the vertical offset. Multiply each by 24 to scale the offsets to your ring, then add the center coordinates to place it on the screen.
+
+![The right, top, left, and bottom points of the orbit are 0, 0.25, 0.5, and 0.75 turns.](/images/pico-8-orbit-patrol/turns.png)
+
+| Angle | Horizontal offset before scaling | Vertical offset before scaling | Ship position at radius 24 |
+| --- | --- | --- | --- |
+| `0` | `1` | `0` | Right at `(88,64)` |
+| `0.25` | `0` | `-1` | Top at `(64,40)` |
+| `0.5` | `-1` | `0` | Left at `(40,64)` |
+| `0.75` | `0` | `1` | Bottom at `(64,88)` |
+
+At `0.25`, the code works out to `64+0*24` for x and `64-1*24` for y. PICO-8’s sine uses a negative y offset for this angle, so the ship moves up as the angle grows from 0 toward a quarter turn. [PICO-8 manual, sine and cosine](https://www.lexaloffle.com/dl/docs/pico-8_manual.html#COS)
+
+Each held arrow changes the angle by about one hundredth of a turn per update. `%1` wraps it back into the range from 0 to just below 1. For example, moving clockwise from `0` takes the angle to about `-0.01`, which wraps to about `0.99`. Those angles point to the same spot on the ring.
+
+### 4. Switch between two radii
+
+In `_init()`, replace `radius=24` with these three lines. Add `x_was_down=false` just after `turn_speed=1/100`.
+
+```lua
+  inner_radius=24
+  outer_radius=42
+  radius=inner_radius
+```
+
+In `_draw()`, replace the line that draws the circle with these lines. The plus sign marks the common center.
+
+```lua
+  circ(64,64,inner_radius,5)
+  circ(64,64,outer_radius,5)
+  print("+",63,62,13)
+```
+
+In `_update()`, add this after `angle=angle%1` and before `place_ship()`.
+
+```lua
+  local x_down=btn(5) -- Button 5 is X.
+  -- A fresh press starts with X up on the previous update.
+  if x_down and not x_was_down then
+    if radius==inner_radius then
+      radius=outer_radius
+    else
+      radius=inner_radius
+    end
+  end
+  x_was_down=x_down
+```
+
+Run the cart and hold <kbd>X</kbd> without moving. The ship jumps from `(88,64)` to `(106,64)` and stays there. Let go and press again to return to the inner ring. At angle 0, the horizontal offset grows from 24 to 42 while the vertical offset stays 0.
+
+`btn(5)` reports whether the X button is down this update. On the first update of a press, `x_down` is true and `x_was_down` is false, so the radius changes. Then you save `true` for the next update, which blocks another switch while you hold the button. Releasing writes `false` so the next press can switch again.
+
+## Collect a beacon
+
+### 5. Score when the ship gets close
+
+In `_init()`, add these lines just before `place_ship()`. Beacon 1 is on the left side of the inner ring, and beacon 2 is at the top of the outer ring.
+
+```lua
+  score=0
+  target=1
+  beacons={{x=40,y=64},{x=64,y=22}}
+```
+
+The outer braces hold a list of two beacons. Each inner pair holds one beacon’s `x` and `y`. With `target=1`, `beacons[target]` picks the first entry, the beacon at `(40,64)`.
+
+In `_draw()`, add these lines immediately before `spr()` to draw the active beacon behind the ship.
+
+```lua
+  local beacon=beacons[target]
+  circ(beacon.x,beacon.y,5,10)
+  circfill(beacon.x,beacon.y,1,7)
+```
+
+Put these lines just after `spr()`, before the final `end` of `_draw()`.
+
+```lua
+  print("orbit patrol",4,5,12)
+  print("score "..score,4,12,7)
+  print("< > steer   x switch orbit",4,117,6)
+```
+
+The `..` operator joins `"score "` to the current number, so a new game displays `score 0`.
+
+In `_update()`, add `check_beacon()` just after `place_ship()` so it checks the ship’s new position. Add this function between `_update()` and `_draw()`.
+
+```lua
+function check_beacon()
+  local beacon=beacons[target]
+  local dx=ship_x-beacon.x
+  local dy=ship_y-beacon.y
+  -- Compare squared distances. Six pixels squared is 36.
+  if dx*dx+dy*dy<=36 then
+    score=score+1
+    target=3-target -- Switch between beacon 1 and beacon 2.
+  end
+end
+```
+
+Run it and hold an arrow until you reach the yellow beacon on the inner ring. The score goes up by one and the beacon moves to the outer ring. Try passing the new beacon on the inner ring. The 18-pixel gap between rings keeps you out of range. Press <kbd>X</kbd> to switch rings and fly toward the beacon again.
+
+`dx` and `dy` give the horizontal and vertical gaps from the beacon to the ship. Think of them as the two sides of a right triangle. The Pythagorean theorem gives `dx*dx+dy*dy` as the square of the straight-line distance. To catch anything within 6 pixels, compare that sum with `6*6=36`. For example, gaps of 3 and 4 give `9+16=25`, so you score. Gaps of 6 and 2 give `36+4=40`, so you miss. You can make both decisions without taking a square root.
+
+After a catch, `3-target` turns 1 into 2 or 2 into 1. The next draw shows the newly active beacon, and the next update checks your distance to that one. That’s why stopping over a beacon you just caught gives you only one point.
+
+### 6. Make the catch chime
+
+Press <kbd>Esc</kbd> to stop the cart and return to the prompt, then press <kbd>Esc</kbd> again to open the editor. Click the sound effects editor tab and select sound effect `00`. Switch to the tracker view with its grid button at the top left or press <kbd>Tab</kbd>. You’ll see a grid with numbered rows. Each row holds one note. Read its fields from left to right as pitch, octave, instrument, volume, and effect.
+
+In the leftmost column, click the pitch field of the first row and press <kbd>Z</kbd> on a QWERTY keyboard. Do the same with <kbd>C</kbd> on the second row and <kbd>B</kbd> on the third. These enter C, E, and G. Click the octave, instrument, volume, and effect fields as needed and type the numbers from the table. Leave the rest of the rows empty.
+
+| Row | Pitch | Octave | Instrument | Volume | Effect |
+| --- | --- | --- | --- | --- | --- |
+| First | C | 2 | 0 | 5 | 0 |
+| Second | E | 2 | 0 | 5 | 0 |
+| Third | G | 2 | 0 | 5 | 0 |
+
+Instrument 0 is a triangle wave. It gives the chime its tone, and effect 0 leaves each note plain. Click the number next to `SPD` to raise it or right-click it to lower it until it reads `08`. That gives each note a length of 8 ticks. Leave both loop values at 0. Press <kbd>Space</kbd> in the editor to preview the three rising notes. [PICO-8 manual, SFX editor](https://www.lexaloffle.com/dl/docs/pico-8_manual.html#SFX_Editor)
+
+Back in the code editor, add this inside the `if` block in `check_beacon()`, just after `target=3-target`.
+
+```lua
+    sfx(0)
+```
+
+Run the cart and catch a beacon. You should hear the chime when the score changes. `sfx(0)` plays the notes stored in sound slot 0. It runs in the same update that awards the point, so each catch starts the sound once. The draw loop just shows the new score.
+
+## Finished Orbit Patrol cartridge
+
+<a href="/play/pico-8/orbit-patrol.p8" download>Download the finished Orbit Patrol cartridge</a> and drag it into the desktop PICO-8 window to compare the code, ship sprite, and chime with yours.
+
+## Try it yourself
+
+1. **Steer twice as fast**
+
+   In `_init()`, change `turn_speed=1/100` to `turn_speed=1/50`. Predict how long it’ll take to reach the first beacon, then hold an arrow from the starting point. The angle changes by twice as much per update, so it should take about half as long. Restore `1/100` to get the original steering speed.
+
+2. **Give the chime longer notes**
+
+   In sound effect 00, change `SPD` from 8 to 16 and press <kbd>Space</kbd>. What changes about the chime when each note lasts twice as long? Run the game and collect a beacon to hear it during play. Restore `SPD` to 8 for the shorter chime.

@@ -14,7 +14,13 @@ You’ll build **Lantern Trail**, a grid puzzle where you light every lamp and r
 
 ## Draw the board
 
-Open an empty cart in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). From the PICO-8 prompt, press <kbd>Esc</kbd> to open the code editor. Paste the first snippet, then press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run it. Press <kbd>Esc</kbd> to stop the cart and again to return to your code. Keep working in the same cart as you go. If you’re new to `_init()`, `_update()`, and `_draw()`, start with the [PICO-8 platformer tutorial](/notes/pico-8-platformer/).
+A **cart** is a PICO-8 project. Start with an empty one in PICO-8 or the [free PICO-8 Education Edition](https://www.pico-8-edu.com/). If you already have a cart open, save your work first. In desktop PICO-8, type `reboot` at the prompt and press <kbd>Enter</kbd> to start fresh. In Education Edition, open the link in a new browser tab.
+
+From the prompt, press <kbd>Esc</kbd> to open the code editor. Paste the first snippet, then press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to run it. Press <kbd>Esc</kbd> to stop the cart and again to return to your code. Keep working in the same cart as you go. To save your project, type `save lantern-trail.p8` at the prompt and press <kbd>Enter</kbd>.
+
+If your browser uses the run shortcut to reload the page, press <kbd>Esc</kbd> from the editor to return to the prompt, then type `run` and press <kbd>Enter</kbd>.
+
+If you’re new to `_init()`, `_update()`, and `_draw()`, start with the [PICO-8 platformer tutorial](/notes/pico-8-platformer/).
 
 ### 1. Draw one tile
 
@@ -144,7 +150,7 @@ Run the cart and hold <kbd>Right</kbd>. You go from column 1 to column 2 and sta
 | You release Right | `false` | `true` | Stay put and store `false`. |
 | You tap Right again | `true` | `false` | Move to column 3. |
 
-`_update()` still runs many times a second. Only the change from no arrows to an arrow down attempts a move. Try <kbd>Up</kbd> from the start and the player can leave the board. You’ll give the next cell a safety check now.
+`_update()` still runs many times a second. Only the change from no arrows to an arrow down attempts a move. Press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to rerun the cart from the start, then tap <kbd>Up</kbd>. The player leaves the board. You’ll add a check for that move next.
 
 <aside class="note-callout" aria-label="PICO-8 button repeat">
   <svg class="note-callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -203,7 +209,7 @@ Add this at the end of `_init()`. It makes a separate table for the lamps in eac
 
 The first time through the outer loop, `lit[1]={}` allocates an empty table for row 1. You can later write `lit[1][2]=true` for the lamp in its second column. That flag is separate from `lit[2][2]`, which belongs to the lamp right below it. An entry that hasn’t been set is `nil`, so it behaves like `false` in an `if`.
 
-In `_draw()`, replace `circfill(px+7,py+7,3,5)` with these lines.
+In `_draw()`, replace the whole `circfill(px+7,py+7,3,5)` line, including its trailing comment, with these lines.
 
 ```lua
         local color=5
@@ -219,7 +225,9 @@ Add this line after the player outline at the end of `_draw()`, just before the 
   print("lamps "..lit_count.."/"..lamps,24,97,7)
 ```
 
-Run the cart. The display reads `lamps 0/12`. Try moving onto a lamp. It stays gray and the number stays at zero because the only thing a legal move changes so far is the player’s position.
+The `..` operator joins the pieces into one line of text. Here it joins `"lamps "`, `0`, `"/"`, and `12` to make `lamps 0/12`.
+
+Run the cart and look for that counter. Try moving onto a lamp. It stays gray and the number stays at zero because the only thing a legal move changes so far is the player’s position.
 
 ### 7. Light a lamp when you enter its cell
 
@@ -277,7 +285,16 @@ At the top of `_update()`, before `local dx,dy=0,0`, add the first block below. 
   end
 ```
 
-Run the cart and try a shortcut. From the start, go down, right four times, and down to sit above the exit. You’ve lit 6 of 12 lamps. Try to go down again. The target is `e`, but `6<12` is true, so the guard leaves you above the exit. Once all 12 lamps are lit, `12<12` is false and you can enter. Entering sets `won`, displays `trail lit!`, and stops the arrows from moving you again.
+Run the cart and try a shortcut. From the start, go down, right four times, and down to sit above the exit. You’ve lit 6 of 12 lamps. Try to go down again. The target is `e`, but `6<12` is true, so the guard leaves you above the exit.
+
+Press <span class="key-chord"><kbd>Ctrl</kbd><span class="key-chord-join">+</span><kbd>R</kbd></span> to start over. Try lighting all 12 lamps before you enter the exit, or use the route below. When the counter reads `12/12`, `12<12` is false, so the exit lets you in. Look for `trail lit!` and tap an arrow. The player stays put because entering the exit set `won` to `true`.
+
+<details>
+<summary>One route through all twelve lamps</summary>
+
+Tap Right, Right, Down, Left, Left, Down, Right, Right, Right, Up, Right, Down, Down.
+
+</details>
 
 ### 9. Restart without rerunning the cartridge
 
@@ -298,13 +315,6 @@ Run the cart, light a few lamps, and press <kbd>X</kbd>. PICO-8 numbers that but
 ![Two yellow lamps mark the player's trail across the top row. Ten lamps are still dark, and the green exit sits at the lower right.](/images/pico-8-mini-games/lantern-trail.png)
 
 Try finding a route that leaves a way out of each corner. If you hit a dead end, press <kbd>X</kbd> to start another attempt.
-
-<details>
-<summary>One route through all twelve lamps</summary>
-
-Tap Right, Right, Down, Left, Left, Down, Right, Right, Right, Up, Right, Down, Down.
-
-</details>
 
 ## Finished Lantern Trail code
 
