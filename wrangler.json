@@ -1,0 +1,12 @@
+{
+  "name": "learn-faiz-fyi",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "learn.faiz.fyi", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash"
+  }
+}

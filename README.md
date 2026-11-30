@@ -13,6 +13,14 @@ npm run dev
 
 Run `npm run check` for type diagnostics. Run `npm run build` to generate the static site in `dist/`, then `npm run preview` to serve that build locally.
 
+## Publish
+
+Push changes to [the GitHub repository](https://github.com/faizmokh/learn.faiz.fyi). GitHub Actions checks and builds pull requests targeting `main`. A successful build on `main` publishes the generated files in `dist/` to the `learn-faiz-fyi` Worker at https://learn.faiz.fyi.
+
+For the initial deployment, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the repository’s **Settings → Secrets and variables → Actions**. Use the **Edit Cloudflare Workers** token template, scoped to the hosting account and the `faiz.fyi` zone. [Cloudflare authentication instructions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+
+To republish the current version, open **Actions → Check and publish site → Run workflow** and select `main`.
+
 ## Add a note
 
 1. Generate a draft with your preferred AI tool and review the text and examples.
