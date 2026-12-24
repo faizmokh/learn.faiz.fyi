@@ -46,14 +46,14 @@
 }
 
 .code-sample-ruled {
-  --code-bg: #fbf6eb;
-  --code-header: #f5ebd8;
-  --code-fg: #30261c;
-  --code-label: #64513a;
-  --code-border: #d8c8ad;
-  --code-focus: #805629;
-  --code-radius: .25rem;
-  border-inline-start: 3px solid #a77742;
+  --code-bg: var(--inset);
+  --code-header: #21222c;
+  --code-fg: var(--bs-fg-body);
+  --code-label: var(--bs-secondary-fg);
+  --code-border: var(--bs-border-color);
+  --code-focus: var(--focus);
+  --code-radius: .5rem;
+  border-inline-start: 3px solid var(--purple);
 }
 
 .code-sample-ruled figcaption {
@@ -79,8 +79,8 @@
 
 .code-sample-ruled .line.is-highlighted {
   color: inherit;
-  background: #f7e8bf;
-  box-shadow: inset 2px 0 #a77742;
+  background: #38394c;
+  box-shadow: inset 2px 0 var(--purple);
 }
 
 .code-sample-ruled .line::before {

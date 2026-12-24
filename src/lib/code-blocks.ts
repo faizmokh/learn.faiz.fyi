@@ -1,6 +1,10 @@
+import dracula from 'shiki/themes/dracula.mjs';
 import type { ShikiTransformer } from 'shiki';
 
-export const ruledThemes = { code: 'light-plus' } as const;
+// Keep comments legible on both plain and highlighted lines.
+export const ruledThemes = {
+  code: { ...dracula, colorReplacements: { '#6272a4': '#a6afd0' } },
+} as const;
 
 export function ruledCodeBlock(): ShikiTransformer {
   return {

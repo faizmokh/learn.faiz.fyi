@@ -28,27 +28,31 @@ const currentSection = section === 'notes' ? '/' : section ? `/${section}/` : pa
     <link rel="canonical" href={canonical} />
     <title>{pathname === '/' ? 'learn.faiz.fyi' : `${title} | learn.faiz.fyi`}</title>
   </head>
-  <body>
+  <body class="notebook">
     <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
-    <header class="border-bottom">
-      <nav class="navbar container-fluid notebook" aria-label="Main navigation">
-        <a class="navbar-brand" href="/">learn.faiz.fyi</a>
-        <div class="nav">
+    <header class="masthead">
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="brand" href="/">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 9Q10 5 2 6v19q8-1 14 3 6-4 14-3V6q-8-1-14 3v19"/>
+            <path fill="var(--pink)" stroke="none" d="M21 6h5v11l-2.5-2-2.5 2z"/>
+          </svg>
+          learn.faiz.fyi
+        </a>
+        <div class="collections">
           {collections.map(({ title, href }) => (
-            <a class:list={['nav-link px-2', { 'fw-semibold': currentSection === href }]} {href} aria-current={pathname === href ? 'page' : currentSection === href ? 'location' : undefined}>{title}</a>
+            <a {href} aria-current={pathname === href ? 'page' : currentSection === href ? 'location' : undefined}>{title}</a>
           ))}
         </div>
-        <button id="open-search" type="button" class="btn btn-outline btn-sm" aria-haspopup="dialog" aria-controls="search-palette" aria-keyshortcuts="Meta+K Control+K" hidden>Search <kbd></kbd></button>
+        <button id="open-search" type="button" aria-haspopup="dialog" aria-controls="search-palette" aria-keyshortcuts="Meta+K Control+K" hidden>Search <kbd></kbd></button>
       </nav>
     </header>
-    <div class="container-fluid notebook notebook-body">
-      <main id="main" tabindex="-1">
-        <slot />
-      </main>
-    </div>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
     <SearchPalette />
     <footer class="border-top">
-      <p class="container-fluid notebook py-3 mb-0 small">
+      <p class="small">
         AI wrote everything here, and I made a few touch-ups. This blog exists solely to help me learn.
         I take no responsibility for any misunderstandings, but you’re welcome to keep them.
       </p>
