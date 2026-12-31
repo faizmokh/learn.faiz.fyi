@@ -4,3 +4,6 @@ dist/
 .env
 .env.*
 .DS_Store
+
+# Tutorial downloads (overrides global *.zip ignores)
+!public/downloads/**/*.zip
